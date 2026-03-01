@@ -9,6 +9,7 @@ def generate_launch_description():
     )
 
     rose_map_node = Node(
+        namespace="red_standard_robot1",
         package="rose_map",
         executable="rose_map_node",
         name="rose_map",

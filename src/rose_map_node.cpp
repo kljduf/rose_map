@@ -22,11 +22,11 @@ public:
             auto tf = tf_buffer_.lookupTransform(
                 rose_map_->target_frame_,
                 odom.header.frame_id,
-                odom.header.stamp
+                tf2::TimePointZero
             );
             T = tf2ToEigen(tf);
-        } catch (...) {
-            RCLCPP_WARN(this->get_logger(), "[OccMap] Odom TF transform failed → using identity");
+        } catch (const tf2::TransformException & ex) {
+            RCLCPP_WARN(this->get_logger(), "[OccMap] Odom TF transform failed: %s → using identity", ex.what());
         }
 
         Eigen::Vector4f p(

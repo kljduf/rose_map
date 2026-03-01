@@ -73,6 +73,10 @@ void RoseMap::pointCloudCallback(const sensor_msgs::msg::PointCloud2::SharedPtr 
     Eigen::Vector3f sensor_origin;
     try {
         sensor_origin = lookupTF(target_frame_, sensor_frame_, msg->header.stamp);
+        RCLCPP_INFO_STREAM(
+            rclcpp::get_logger("rose_map"),
+            "[OccMap] Sensor origin: " << sensor_origin.transpose()
+        );
     } catch (...) {
         RCLCPP_WARN(
             rclcpp::get_logger("rose_map"),
