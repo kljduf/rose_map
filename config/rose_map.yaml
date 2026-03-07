@@ -27,12 +27,12 @@
           size: [17.0, 17.0]
           voxel_size: 0.05
           origin2base: 0.2
-          min_diff_z: 0.05
+          min_diff_z: 0.25
           min_block_count: 2
           block_ratio: 0.15
           kernel_size: 3
           dilate_iter: 1
-          use_static_map: true
+          use_static_map: false
           static_map_path: ""
         esdf:
           use_diagonals: true

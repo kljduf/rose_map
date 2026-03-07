@@ -222,12 +222,12 @@ std::vector<Eigen::Vector4f> AccMap::getOccupiedPoints() const {
         if (curr_->at<uint8_t>(0, i) == 1) { // blocked cell
             VoxelKey2D key2d = index2DToKey2D(i);
             Eigen::Vector3f p = key2DToWorld(key2d);
-            pts.emplace_back(p.x(), p.y(), p.z() + 1.0f, 0.0f);
+            pts.emplace_back(p.x(), p.y(), p.z() + 0.25f, 1.5f);
         }
     }
 
     Eigen::Vector3f robo_base = getRoboBase();
-    pts.emplace_back(robo_base.x(), robo_base.y(), robo_base.z(), 1.0f);
+    pts.emplace_back(robo_base.x(), robo_base.y(), robo_base.z(), 0.0f);
     return pts;
 }
 
