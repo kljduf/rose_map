@@ -1,4 +1,4 @@
-本项目基于https://github.com/hyheiyue/rose_map.git更改
+本项目基于https://github.com/hyheiyue/rose_map.git更改git
 
 # ROSE-MAP
 * rose: 玫瑰
