@@ -18,6 +18,20 @@ ___
 - `sensor_frame`：传感器坐标系名（如 `front_mid360`），用于通过 TF 查询传感器原点（见 `RoseMap::pointCloudCallback` 中 `lookupTF(target_frame_, sensor_frame_, ...)`），并作为射线起点插入点云时使用。
 - `max_update_rate`：地图更新频率上限，`RoseMap::max_update_dt_ = 1.0 / max_update_rate`，控制 `updateThread` 的周期。
 
+### 输出与计算开关（用于减少不必要计算）
+（对应文件：`include/rose_map/rose_map.hpp`、`src/rose_map.cpp`）
+
+输出开关（创建 publisher + 发布数据）：
+- `rose_map.outputs.occ_map_out`：是否发布 `occ_map_out`（PointCloud2，3D 占据点云）。
+- `rose_map.outputs.acc_map_out`：是否发布 `acc_map_out`（PointCloud2，2D 通行/阻塞点云）。
+- `rose_map.outputs.esdf_out`：是否发布 `esdf_out`（PointCloud2，ESDF 距离场采样）。
+- `rose_map.outputs.acc_grid`：是否发布 `acc_grid`（OccupancyGrid，2D 栅格）。
+
+计算开关（控制重计算链路）：
+- `rose_map.compute.esdf`：是否计算 ESDF。
+	- `true`：每次 `updateThread` 周期调用都会执行 `ESDF::update()`（包含 `rebuildSigned()`）。
+	- `false`：跳过 ESDF 重建，仅执行 `AccMap::update()`（仍可正常输出 `acc_map_out` / `acc_grid`），显著降低 CPU。
+
 ---
 ### occ_map（3D 占据栅格）
 （对应文件：`include/rose_map/occ_map.hpp`、`src/occ_map.cpp`）

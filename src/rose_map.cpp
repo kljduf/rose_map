@@ -15,13 +15,40 @@ RoseMap::RoseMap(rclcpp::Node& node): tf_buffer_(node.get_clock()), ESDF(node) {
         std::bind(&RoseMap::pointCloudCallback, this, std::placeholders::_1)
     );
     target_frame_ = node.declare_parameter<std::string>("rose_map.target_frame", "odom");
-    occ_map_pub_ =
-        node.create_publisher<sensor_msgs::msg::PointCloud2>("occ_map_out", rclcpp::QoS(10));
-    acc_map_pub_ =
-        node.create_publisher<sensor_msgs::msg::PointCloud2>("acc_map_out", rclcpp::QoS(10));
-    esdf_map_pub_ =
-        node.create_publisher<sensor_msgs::msg::PointCloud2>("esdf_out", rclcpp::QoS(10));
-    grid_map_pub_ = node.create_publisher<nav_msgs::msg::OccupancyGrid>("acc_grid", 10);
+
+    // ---- feature toggles ----
+    // outputs
+    enable_occ_map_out_ =
+        node.declare_parameter<bool>("rose_map.outputs.occ_map_out", true);
+    enable_acc_map_out_ =
+        node.declare_parameter<bool>("rose_map.outputs.acc_map_out", true);
+    enable_esdf_out_ = node.declare_parameter<bool>("rose_map.outputs.esdf_out", true);
+    enable_acc_grid_out_ = node.declare_parameter<bool>("rose_map.outputs.acc_grid", true);
+
+    // computations
+    enable_esdf_compute_ = node.declare_parameter<bool>("rose_map.compute.esdf", true);
+
+    if (enable_occ_map_out_) {
+        occ_map_pub_ = node.create_publisher<sensor_msgs::msg::PointCloud2>(
+            "occ_map_out",
+            rclcpp::QoS(10)
+        );
+    }
+    if (enable_acc_map_out_) {
+        acc_map_pub_ = node.create_publisher<sensor_msgs::msg::PointCloud2>(
+            "acc_map_out",
+            rclcpp::QoS(10)
+        );
+    }
+    if (enable_esdf_out_) {
+        esdf_map_pub_ = node.create_publisher<sensor_msgs::msg::PointCloud2>(
+            "esdf_out",
+            rclcpp::QoS(10)
+        );
+    }
+    if (enable_acc_grid_out_) {
+        grid_map_pub_ = node.create_publisher<nav_msgs::msg::OccupancyGrid>("acc_grid", 10);
+    }
     insert_thread = std::thread(&RoseMap::insertPointCloudThread, this);
     update_thread = std::thread(&RoseMap::updateThread, this);
 }
@@ -138,12 +165,18 @@ void RoseMap::handleUpdate() {
     auto t0 = std::chrono::steady_clock::now();
     {
         std::lock_guard<std::mutex> lock(map_mutex_);
-        update(current_time_);
+        if (enable_esdf_compute_) {
+            // full pipeline: OccMap -> AccMap -> ESDF (rebuild signed distance)
+            update(current_time_);
+        } else {
+            // skip ESDF rebuild; still need OccMap/AccMap grid for acc_map_out and acc_grid
+            AccMap::update(current_time_);
+        }
     }
     auto t1 = std::chrono::steady_clock::now();
     update_cost_ms_ += std::chrono::duration<double, std::milli>(t1 - t0).count();
     printStats();
-    if (publisherSubscribed(occ_map_pub_)) {
+    if (enable_occ_map_out_ && publisherSubscribed(occ_map_pub_)) {
         sensor_msgs::msg::PointCloud2 occ_msg;
         occ_msg.header.stamp = last_header_.stamp;
         occ_msg.header.frame_id = target_frame_;
@@ -151,7 +184,7 @@ void RoseMap::handleUpdate() {
         pubPointcloud(cloud, occ_msg, occ_map_pub_);
     }
 
-    if (publisherSubscribed(acc_map_pub_)) {
+    if (enable_acc_map_out_ && publisherSubscribed(acc_map_pub_)) {
         sensor_msgs::msg::PointCloud2 acc_msg;
         acc_msg.header.stamp = last_header_.stamp;
         acc_msg.header.frame_id = target_frame_;
@@ -159,14 +192,14 @@ void RoseMap::handleUpdate() {
         pubPointcloud(cloud, acc_msg, acc_map_pub_);
     }
 
-    if (publisherSubscribed(esdf_map_pub_)) {
+    if (enable_esdf_out_ && publisherSubscribed(esdf_map_pub_)) {
         sensor_msgs::msg::PointCloud2 esdf_msg;
         esdf_msg.header.stamp = last_header_.stamp;
         esdf_msg.header.frame_id = target_frame_;
         auto cloud = ESDF::getOccupiedPoints();
         pubPointcloud(cloud, esdf_msg, esdf_map_pub_);
     }
-    if (publisherSubscribed(grid_map_pub_)) {
+    if (enable_acc_grid_out_ && publisherSubscribed(grid_map_pub_)) {
         const auto& grid = AccMap::acc_grid_view(); // cv::Mat (uint8 0/1)
 
         if (!grid.empty()) {

@@ -69,6 +69,18 @@ public:
     void insertPointCloudThread();
     void printStats();
 
+    // ---- feature toggles (parameters) ----
+    // Outputs
+    bool enable_occ_map_out_ = true;
+    bool enable_acc_map_out_ = true;
+    bool enable_esdf_out_ = true;
+    bool enable_acc_grid_out_ = true;
+
+    // Computations
+    // When false, RoseMap will not rebuild ESDF each update cycle.
+    // (Note: AccMap/OccMap updates are still required for acc_map_out.)
+    bool enable_esdf_compute_ = true;
+
     int insert_count_ = 0;
     int update_count_ = 0;
     double insert_cost_ms_ = 0.0;

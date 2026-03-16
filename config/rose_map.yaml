@@ -8,6 +8,13 @@
         target_frame: map
         sensor_frame: front_mid360 # front_mid360
         max_update_rate: 10
+        outputs:
+          occ_map_out: false
+          acc_map_out: true
+          esdf_out: false
+          acc_grid: false
+        compute:
+          esdf: true
         occ_map:
           origin: [0.0, 0.0, 0.0]
           size: [17.0, 17.0, 1.0]
@@ -27,7 +34,7 @@
           size: [17.0, 17.0]
           voxel_size: 0.05
           origin2base: 0.2
-          min_diff_z: 0.25
+          min_diff_z: 0.05
           min_block_count: 2
           block_ratio: 0.15
           kernel_size: 3
